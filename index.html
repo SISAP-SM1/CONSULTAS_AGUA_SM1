@@ -1,493 +1,348 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Consulta de Deuda - SAP SM1</title>
-  <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; padding: 20px; background: #f1f5f9; color: #0f172a; display: flex; justify-content: center; min-height: 100vh; }
-    .card { width: 100%; max-width: 440px; background: #ffffff; padding: 24px; border-radius: 16px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08); align-self: flex-start; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 18px; background: #f1f5f9; padding: 4px; border-radius: 10px; }
-    .tab-btn { flex: 1; padding: 8px; border: none; border-radius: 8px; background: transparent; color: #64748b; font-weight: 600; font-size: 0.9rem; cursor: pointer; }
-    .tab-btn.active { background: #ffffff; color: #1e293b; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
-    h1 { font-size: 1.3rem; margin: 0 0 6px; text-align: center; color: #1e293b; }
-    p.sub { font-size: 0.9rem; color: #64748b; text-align: center; margin: 0 0 18px; }
-    .subtitulo-sistema { text-align: center; font-size: 0.85rem; font-weight: 700; color: #2563eb; margin-top: -10px; margin-bottom: 18px; text-transform: uppercase; letter-spacing: 0.5px;}
-    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 6px; color: #334155; }
-    input { width: 100%; padding: 12px; margin-bottom: 14px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 1rem; }
-    button.primary { width: 100%; padding: 14px; background: #2563eb; color: white; border: none; border-radius: 10px; font-size: 1rem; font-weight: 600; cursor: pointer; }
-    button.primary:disabled { background: #94a3b8; }
-    .error { margin-top: 14px; padding: 12px; background: #fee2e2; color: #991b1b; border-radius: 10px; font-size: 0.9rem; text-align: center; display: none; }
-    .resultado { margin-top: 20px; border-top: 1px solid #e2e8f0; padding-top: 16px; display: none; }
-    .nombre { font-size: 1.05rem; font-weight: 700; margin-bottom: 4px; }
-    .codigo { font-size: 0.85rem; color: #64748b; margin-bottom: 14px; }
-    
-    .total-box { background: #eff6ff; border: 1px solid #bfdbfe; padding: 14px; border-radius: 12px; text-align: center; margin-bottom: 14px; }
-    .total-label { font-size: 0.8rem; color: #1d4ed8; font-weight: 600; text-transform: uppercase; }
-    .total-monto { font-size: 1.8rem; font-weight: 800; color: #1e3a8a; margin: 4px 0; }
-    
-    /* SEPARADOR DE MESES */
-    .info-meses { font-size: 0.85rem; color: #64748b; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0; text-align: center; }
-    
-    .lista-meses { list-style: none; padding: 0; margin: 0 0 14px; }
-    .lista-meses li { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed #e2e8f0; font-size: 0.95rem; }
-    
-    .aviso-fecha { background: #fefce8; border: 1px solid #fef08a; color: #854d0e; padding: 12px; border-radius: 10px; font-size: 0.88rem; line-height: 1.45; text-align: center; margin-top: 15px; }
-    
-    /* ESTILOS PARA LAS MULTAS */
-    .box-multas { background: #fff1f2; border: 1px solid #fecdd3; padding: 14px; border-radius: 12px; margin-bottom: 14px; }
-    .box-multas h3 { color: #be123c; margin: 0 0 10px 0; font-size: 1rem; border-bottom: 1px solid #fecdd3; padding-bottom: 5px; }
-    .box-multas ul { list-style: none; padding: 0; margin: 0; }
-    .box-multas li { font-size: 0.95rem; color: #881337; padding: 6px 0; display: flex; justify-content: space-between; }
-    .reglamento-multas { background-color: #fef2f2; border-radius: 8px; padding: 10px; margin-top: 10px; font-size: 0.8rem; color: #991b1b; border: 1px dashed #fca5a5; }
-    
-    .box-sin-multas { background: #f0fdf4; border: 1px solid #bbf7d0; padding: 14px; border-radius: 12px; margin-bottom: 14px; color: #166534; text-align: center; font-size: 0.95rem; font-weight: 600; }
+var PASSWORD_ADMIN = "admin2026"; // Recomendación: cámbiala por una contraseña más segura cuando termines de probar
+// Solo es necesario pegar el ID si tu script NO está abierto desde Extensiones > Apps Script dentro de BD_consultas_agua
+var ID_PLANILLA = "1o_A17kWL6a8XWOPxRn2ouDn19GjtxsgXwkijaEC0SeM";;
 
-    .admin-item { border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px; margin-bottom: 8px; background: #f8fafc; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .admin-item:hover { background: #eff6ff; border-color: #93c5fd; }
-    .admin-item-info strong { display: block; font-size: 0.92rem; color: #0f172a; }
-    .admin-item-info span { font-size: 0.82rem; color: #64748b; }
-    .admin-item-monto { font-weight: 700; color: #1e3a8a; white-space: nowrap; }
-    .btn-secundario { padding: 8px 14px; background: #e2e8f0; color: #1e293b; border: none; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; margin-bottom: 12px; }
-    .btn-copiar { margin-top: 10px; padding: 8px 16px; background: #16a34a; color: #ffffff; border: none; border-radius: 8px; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
-    .sub-tabs { display: flex; margin-bottom: 15px; border-bottom: 1px solid #e2e8f0; }
-    .sub-tab { padding: 8px 12px; cursor: pointer; font-size: 0.9rem; font-weight: 600; color: #64748b; border-bottom: 2px solid transparent; }
-    .sub-tab.active { color: #2563eb; border-bottom-color: #2563eb; }
-  </style>
-</head>
-<body>
-  <div class="card">
-    
-    <div id="vistaSocio">
-      <h1>Consulta de Deuda</h1>
-      <div class="subtitulo-sistema">SISTEMA DE AGUA POTABLE SAN MIGUEL1</div>
-      <p class="sub">Ingresa tu código y nombre completo para ver tu estado de cuenta</p>
+function doGet(e) {
+  if (e && e.parameter && e.parameter.accion === "admin_buscar") {
+    return buscarAdmin(e.parameter.nombre, e.parameter.pass);
+  }
+  if (e && e.parameter && e.parameter.accion === "get_config") {
+    return obtenerConfig(e.parameter.pass);
+  }
+  if (e && e.parameter && e.parameter.accion === "guardar_config") {
+    return guardarConfig(e.parameter.pass, e.parameter.fechas, e.parameter.hora);
+  }
+  if (e && e.parameter && e.parameter.cod) {
+    return buscarSocio(e.parameter.cod, e.parameter.nombre);
+  }
+  return responderJSON({ ok: false, mensaje: "Faltan datos." });
+}
 
-      <label for="cod">Código de Socio (ej. A1-01)</label>
-      <input type="text" id="cod" placeholder="Ej. A1-01" autocomplete="off" />
+// Obtiene la planilla vinculada automáticamente; si no está vinculada, usa ID_PLANILLA
+function obtenerPlanilla() {
+  const activa = SpreadsheetApp.getActiveSpreadsheet();
+  if (activa) return activa;
 
-      <label for="nombre">Apellidos y Nombres completos</label>
-      <input type="text" id="nombre" placeholder="Ej. MONACO MAYON PEPE" autocomplete="off" />
+  const id = (ID_PLANILLA || "").toString().trim();
+  if (!id || id.indexOf("PEGA_AQUI") !== -1) {
+    throw new Error("Falta pegar el ID de la hoja BD_consultas_agua en ID_PLANILLA (el texto entre /d/ y /edit en la URL).");
+  }
+  return SpreadsheetApp.openById(id);
+}
 
-      <button class="primary" id="btnConsultar" onclick="consultar()">Consultar Deuda</button>
+// Detecta las columnas COD y NOMBRE en la hoja Datos
+function obtenerIndicesDatos(encabezados) {
+  let idxCod = -1;
+  let idxNombre = -1;
 
-      <div id="error" class="error"></div>
+  for (let i = 0; i < encabezados.length; i++) {
+    const col = normalizarTextoEncabezado(encabezados[i]);
+    if (idxCod === -1 && (col === "COD" || col === "CODIGO")) idxCod = i;
+    if (idxNombre === -1 && col.indexOf("NOMBRE") !== -1) idxNombre = i;
+  }
 
-      <div id="resultado" class="resultado">
-        <div id="resNombre" class="nombre"></div>
-        <div id="resCodigo" class="codigo"></div>
+  if (idxCod === -1) idxCod = 1;
+  if (idxNombre === -1) idxNombre = 2;
+  return { idxCod: idxCod, idxNombre: idxNombre };
+}
 
-        <div class="total-box">
-          <div class="total-label">Total a Pagar (Meses)</div>
-          <div id="resTotal" class="total-monto"></div>
-        </div>
-        
-        <!-- DATO DE MESES SEPARADO -->
-        <div id="resMeses" class="info-meses"></div>
+// Lee meses, total y N° de meses dinámicamente (sin depender de posiciones fijas)
+function procesarDeudaFila(fila, encabezados, idxNombre) {
+  const detalleMeses = [];
+  let totalDeuda = null;
+  let numMeses = null;
 
-        <ul id="listaMeses" class="lista-meses"></ul>
+  for (let m = idxNombre + 1; m < encabezados.length; m++) {
+    const nombreColOriginal = String(encabezados[m] != null ? encabezados[m] : "").trim();
+    const nombreCol = normalizarTextoEncabezado(nombreColOriginal);
+    if (!nombreCol) continue;
 
-        <!-- SECCIÓN DE MULTAS -->
-        <div id="boxMultas" class="box-multas" style="display:none;">
-          <h3>⚠️ Multas Pendientes</h3>
-          <ul id="listaMultas">
-            <li><span><b>Debe falta a trabajo:</b></span> <span id="txtFaltaTrabajo"></span></li>
-            <li><span><b>Tiene faltas a reunion:</b></span> <span id="txtFaltaReunion"></span></li>
-          </ul>
-          <div class="reglamento-multas">
-            <b>Reglamento de multas:</b><br>
-            • Falta a reunión = 20 Bs.<br>
-            • Falta a jornada de trabajo = 100 Bs.
-          </div>
-        </div>
-        
-        <div id="boxSinMultas" class="box-sin-multas" style="display:none;">
-          ✅ Actualmente no tiene faltas pendientes.
-        </div>
+    const monto = convertirNumero(fila[m]);
 
-        <div id="resFecha" class="aviso-fecha" style="display:none;"></div>
-      </div>
-      
-      <div style="text-align:center; margin-top: 20px;">
-         <a href="#" onclick="mostrarLoginAdmin(event)" style="font-size: 12px; color: #94a3b8; text-decoration: none;">⚙️ Acceso Administrador</a>
-      </div>
-    </div>
-
-    <div id="vistaLoginAdmin" style="display:none;">
-      <h1>Acceso Restringido</h1>
-      <p class="sub">Ingresa la contraseña para administrar el sistema</p>
-
-      <label for="adminPassLogin">Contraseña</label>
-      <input type="password" id="adminPassLogin" placeholder="Contraseña" onkeypress="if(event.key === 'Enter') loginAdmin()" />
-      
-      <button class="primary" onclick="loginAdmin()">Ingresar al Panel</button>
-      
-      <div id="loginError" class="error"></div>
-      
-      <div style="text-align:center; margin-top: 15px;">
-         <a href="#" onclick="volverAlSocio(event)" style="font-size: 13px; color: #2563eb; text-decoration: none;">Volver al portal del socio</a>
-      </div>
-    </div>
-
-    <div id="vistaAdmin" style="display:none;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 15px;">
-         <h1 style="font-size:1.1rem; margin:0;">🔍 Panel Admin</h1>
-         <button class="btn-secundario" style="margin:0;" onclick="volverAlSocio()">Salir</button>
-      </div>
-
-      <div class="sub-tabs">
-        <div class="sub-tab active" id="stTabBuscar" onclick="cambiarSubTab('buscar')">Buscar Socios</div>
-        <div class="sub-tab" id="stTabConfig" onclick="cambiarSubTab('config')">Configurar Fechas</div>
-      </div>
-
-      <div id="subVistaBuscar">
-        <label for="adminNombre">Apellido o Nombre a buscar</label>
-        <input type="text" id="adminNombre" placeholder="Ej. MONACO" autocomplete="off" />
-        <button class="primary" id="btnAdmin" onclick="buscarAdmin()">Buscar Socios</button>
-
-        <div id="adminError" class="error"></div>
-        <div id="adminLista" class="resultado"></div>
-        <div id="adminDetalle" class="resultado"></div>
-      </div>
-
-      <div id="subVistaConfig" style="display:none;">
-        <p class="sub" style="text-align:left; margin-bottom:15px;">Modifica las fechas y el horario que ven los socios.</p>
-        
-        <label>Fecha de Cobro 1</label>
-        <input type="text" id="cfgF1" placeholder="Ej: 7 de noviembre">
-        
-        <label>Fecha de Cobro 2</label>
-        <input type="text" id="cfgF2" placeholder="Ej: 14 de noviembre">
-        
-        <label>Fecha de Cobro 3</label>
-        <input type="text" id="cfgF3" placeholder="Ej: 21 de noviembre">
-        
-        <label>Fecha de Cobro 4</label>
-        <input type="text" id="cfgF4" placeholder="Ej: 28 de noviembre NUEVA LECTURA">
-        
-        <label>Horario de Atención</label>
-        <input type="text" id="cfgHora" placeholder="Ej: Horario de atención: 17:00 a 19:00">
-        
-        <button class="primary" onclick="guardarConfiguracion()">Guardar Cambios</button>
-        <div id="configMensaje" class="error" style="background:#dcfce7; color:#166534;"></div>
-      </div>
-
-    </div>
-  </div>
-
-  <script>
-    // Enlace actualizado a tu nueva implementación
-    const API_URL = "https://script.google.com/macros/s/AKfycbyIPSTv2kJ3Gv7ZWGahwMPvjzynvvXmfGcmHG6nkgQ_Rlws-Mypn8C9bnpz9SmJ2grLOw/exec";
-    let resultadosAdminGlobal = [];
-    let passwordGlobal = "";
-
-    function mostrarLoginAdmin(e) {
-      if(e) e.preventDefault();
-      document.getElementById("vistaSocio").style.display = "none";
-      document.getElementById("vistaLoginAdmin").style.display = "block";
-      document.getElementById("adminPassLogin").value = "";
-      document.getElementById("loginError").style.display = "none";
+    if (nombreCol.indexOf("TOTAL") !== -1) {
+      totalDeuda = monto;
+    } else if (nombreCol.indexOf("MES") !== -1) {
+      numMeses = monto;
+    } else if (monto > 0) {
+      detalleMeses.push({ mes: nombreColOriginal, monto: monto });
     }
+  }
 
-    function volverAlSocio(e) {
-      if(e) e.preventDefault();
-      document.getElementById("vistaLoginAdmin").style.display = "none";
-      document.getElementById("vistaAdmin").style.display = "none";
-      document.getElementById("vistaSocio").style.display = "block";
-    }
+  // Respaldo: si TOTAL_DEUDA o N° meses está vacío o en 0 pero hay meses con deuda, los calcula
+  if (totalDeuda === null || (totalDeuda === 0 && detalleMeses.length > 0)) {
+    totalDeuda = detalleMeses.reduce(function(acc, item) { return acc + item.monto; }, 0);
+  }
+  if (numMeses === null || (numMeses === 0 && detalleMeses.length > 0)) {
+    numMeses = detalleMeses.length;
+  }
 
-    function loginAdmin() {
-      const pass = document.getElementById("adminPassLogin").value;
-      const btn = event.target;
-      const errBox = document.getElementById("loginError");
-      
-      if (!pass) {
-        errBox.textContent = "Ingresa la contraseña.";
-        errBox.style.display = "block";
-        return;
+  return {
+    detalleMeses: detalleMeses,
+    totalDeuda: totalDeuda,
+    numMeses: numMeses
+  };
+}
+
+// Lee faltas detectando columnas NOMBRE, TRABAJO y REUNION dinámicamente
+function obtenerFaltasSocio(hojaFaltas, nombreBuscado) {
+  let faltaTrabajo = "NO";
+  let faltaReunion = "NO";
+  let tieneAlguna = false;
+
+  if (!hojaFaltas) {
+    return { tieneAlguna: false, faltaTrabajo: "NO", faltaReunion: "NO" };
+  }
+
+  const datosFaltas = hojaFaltas.getDataRange().getValues();
+  if (datosFaltas.length < 2) {
+    return { tieneAlguna: false, faltaTrabajo: "NO", faltaReunion: "NO" };
+  }
+
+  const encFaltas = datosFaltas[0];
+  let idxNom = -1;
+  let idxTrab = -1;
+  let idxReu = -1;
+
+  for (let k = 0; k < encFaltas.length; k++) {
+    const col = normalizarTextoEncabezado(encFaltas[k]);
+    if (idxNom === -1 && col.indexOf("NOMBRE") !== -1) idxNom = k;
+    if (idxTrab === -1 && col.indexOf("TRABAJO") !== -1) idxTrab = k;
+    if (idxReu === -1 && col.indexOf("REUNION") !== -1) idxReu = k;
+  }
+
+  if (idxNom === -1) idxNom = 1; // Columna B
+  if (idxTrab === -1) idxTrab = 2; // Columna C
+  if (idxReu === -1) idxReu = 3; // Columna D
+
+  for (let j = 1; j < datosFaltas.length; j++) {
+    const filaFalta = datosFaltas[j];
+    const nomFalta = normalizarNombre(filaFalta[idxNom]);
+
+    if (nomFalta && nomFalta === nombreBuscado) {
+      const valTrab = normalizarTextoEncabezado(filaFalta[idxTrab]);
+      if (valTrab !== "" && valTrab !== "-" && valTrab !== "0" && valTrab !== "NO") {
+        faltaTrabajo = String(filaFalta[idxTrab]).trim().toUpperCase();
+        if (valTrab === "SI" || convertirNumero(valTrab) > 0) tieneAlguna = true;
       }
-      
-      btn.disabled = true;
-      btn.textContent = "Verificando...";
-      
-      const url = API_URL + "?accion=get_config&pass=" + encodeURIComponent(pass);
-      fetch(url)
-        .then(r => r.json())
-        .then(data => {
-          btn.disabled = false;
-          btn.textContent = "Ingresar al Panel";
-          if (!data.ok) {
-            errBox.textContent = data.mensaje || "Contraseña incorrecta.";
-            errBox.style.display = "block";
-          } else {
-            passwordGlobal = pass;
-            document.getElementById("vistaLoginAdmin").style.display = "none";
-            document.getElementById("vistaAdmin").style.display = "block";
-            
-            document.getElementById("cfgF1").value = data.f1;
-            document.getElementById("cfgF2").value = data.f2;
-            document.getElementById("cfgF3").value = data.f3;
-            document.getElementById("cfgF4").value = data.f4;
-            document.getElementById("cfgHora").value = data.hora;
-            cambiarSubTab('buscar');
-          }
-        })
-        .catch(e => {
-          btn.disabled = false;
-          btn.textContent = "Ingresar al Panel";
-          errBox.textContent = "Error de conexión.";
-          errBox.style.display = "block";
+
+      const valReu = normalizarTextoEncabezado(filaFalta[idxReu]);
+      if (valReu !== "" && valReu !== "-" && valReu !== "0" && valReu !== "NO") {
+        faltaReunion = String(filaFalta[idxReu]).trim().toUpperCase();
+        if (valReu === "SI" || convertirNumero(valReu) > 0) tieneAlguna = true;
+      }
+      break;
+    }
+  }
+
+  return {
+    tieneAlguna: tieneAlguna,
+    faltaTrabajo: faltaTrabajo,
+    faltaReunion: faltaReunion
+  };
+}
+
+function buscarSocio(codigo, nombre) {
+  try {
+    const codBuscado = normalizarCodigo(codigo);
+    const nombreBuscado = normalizarNombre(nombre);
+
+    if (!codBuscado || !nombreBuscado) {
+      return responderJSON({ ok: false, mensaje: "Ingresa tu código y nombre completo." });
+    }
+
+    const ss = obtenerPlanilla();
+    const hojaDatos = ss.getSheetByName("Datos");
+    const hojaConfig = ss.getSheetByName("Config");
+    const hojaFaltas = ss.getSheetByName("Faltas_reunion_trab") || ss.getSheetByName("Faltas-reunion_trab");
+
+    if (!hojaDatos) {
+      return responderJSON({ ok: false, mensaje: "No se encontró la hoja de Datos." });
+    }
+
+    const datos = hojaDatos.getDataRange().getValues();
+    if (datos.length < 2) {
+      return responderJSON({ ok: false, mensaje: "La hoja de Datos no tiene registros." });
+    }
+
+    const encabezados = datos[0];
+    const indices = obtenerIndicesDatos(encabezados);
+
+    // --- LEER FECHAS Y HORA ---
+    let fechasCobro = [];
+    let horaCobro = "";
+    if (hojaConfig) {
+      const conf = hojaConfig.getRange("B1:B6").getDisplayValues();
+      for (let i = 0; i < 4; i++) {
+        if (conf[i][0]) fechasCobro.push(conf[i][0].trim());
+      }
+      if (conf[5][0]) horaCobro = conf[5][0].trim();
+    }
+
+    // --- BUSCAR AL SOCIO EN DATOS ---
+    for (let i = 1; i < datos.length; i++) {
+      const fila = datos[i];
+      const codFila = normalizarCodigo(fila[indices.idxCod]);
+      const nombreFila = normalizarNombre(fila[indices.idxNombre]);
+
+      if (codFila === codBuscado) {
+        if (nombreFila !== nombreBuscado) {
+          return responderJSON({ ok: false, mensaje: "El nombre no coincide con el código ingresado." });
+        }
+
+        const deuda = procesarDeudaFila(fila, encabezados, indices.idxNombre);
+        const faltas = obtenerFaltasSocio(hojaFaltas, nombreBuscado);
+
+        return responderJSON({
+          ok: true,
+          cod: fila[indices.idxCod],
+          nombre: fila[indices.idxNombre],
+          totalDeuda: deuda.totalDeuda,
+          numMeses: deuda.numMeses,
+          detalleMeses: deuda.detalleMeses,
+          fechasCobro: fechasCobro,
+          horaCobro: horaCobro,
+          tieneFaltas: faltas.tieneAlguna,
+          faltaTrabajo: faltas.faltaTrabajo,
+          faltaReunion: faltas.faltaReunion
         });
-    }
-
-    function cambiarSubTab(tipo) {
-      document.getElementById("subVistaBuscar").style.display = tipo === "buscar" ? "block" : "none";
-      document.getElementById("subVistaConfig").style.display = tipo === "config" ? "block" : "none";
-      document.getElementById("stTabBuscar").classList.toggle("active", tipo === "buscar");
-      document.getElementById("stTabConfig").classList.toggle("active", tipo === "config");
-    }
-
-    async function consultar() {
-      const cod = document.getElementById("cod").value.trim();
-      const nombre = document.getElementById("nombre").value.trim();
-      const btn = document.getElementById("btnConsultar");
-      const errBox = document.getElementById("error");
-      const resBox = document.getElementById("resultado");
-
-      errBox.style.display = "none";
-      resBox.style.display = "none";
-
-      if (!cod || !nombre) {
-        errBox.textContent = "Por favor ingresa tu código y tus apellidos y nombres.";
-        errBox.style.display = "block";
-        return;
-      }
-
-      btn.disabled = true;
-      btn.textContent = "Consultando...";
-
-      try {
-        const url = API_URL + "?cod=" + encodeURIComponent(cod) + "&nombre=" + encodeURIComponent(nombre);
-        const resp = await fetch(url);
-        const data = await resp.json();
-
-        if (!data.ok) {
-          errBox.textContent = data.mensaje || "No se pudo consultar.";
-          errBox.style.display = "block";
-        } else {
-          document.getElementById("resNombre").textContent = data.nombre;
-          document.getElementById("resCodigo").textContent = "Código: " + data.cod;
-          document.getElementById("resTotal").textContent = "Bs " + data.totalDeuda;
-          
-          document.getElementById("resMeses").innerHTML = `Meses adeudados: <strong>${data.numMeses}</strong>`;
-
-          const lista = document.getElementById("listaMeses");
-          lista.innerHTML = "";
-          if (data.detalleMeses.length === 0) {
-            lista.innerHTML = "<li><span>Sin deuda pendiente</span><strong>Bs 0</strong></li>";
-          } else {
-            data.detalleMeses.forEach(item => {
-              const li = document.createElement("li");
-              li.innerHTML = `<span>${item.mes}</span><strong>Bs ${item.monto}</strong>`;
-              lista.appendChild(li);
-            });
-          }
-
-          const boxMultas = document.getElementById("boxMultas");
-          const boxSinMultas = document.getElementById("boxSinMultas");
-          
-          if (data.tieneFaltas) {
-            document.getElementById("txtFaltaTrabajo").textContent = data.faltaTrabajo;
-            document.getElementById("txtFaltaReunion").textContent = data.faltaReunion;
-            boxMultas.style.display = "block";
-            boxSinMultas.style.display = "none";
-          } else {
-            boxMultas.style.display = "none";
-            boxSinMultas.style.display = "block";
-          }
-
-          const fechaBox = document.getElementById("resFecha");
-          let textoAviso = "";
-
-          if (data.fechasCobro && data.fechasCobro.length > 0) {
-            textoAviso += "<strong>Fechas de cobro:</strong><br>" + data.fechasCobro.join("<br>");
-          }
-          if (data.horaCobro) {
-            textoAviso += (textoAviso ? "<br><br>" : "") + "<strong>Horario de atención:</strong><br>" + data.horaCobro;
-          }
-
-          if (textoAviso) {
-            fechaBox.innerHTML = textoAviso;
-            fechaBox.style.display = "block";
-          } else {
-            fechaBox.style.display = "none";
-          }
-
-          resBox.style.display = "block";
-        }
-      } catch (e) {
-        errBox.textContent = "Error de conexión. Intenta nuevamente.";
-        errBox.style.display = "block";
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Consultar Deuda";
       }
     }
 
-    async function buscarAdmin() {
-      const nombre = document.getElementById("adminNombre").value.trim();
-      const btn = document.getElementById("btnAdmin");
-      const errBox = document.getElementById("adminError");
-      const listaBox = document.getElementById("adminLista");
-      const detalleBox = document.getElementById("adminDetalle");
+    return responderJSON({ ok: false, mensaje: "Código de socio no encontrado." });
+  } catch (error) {
+    return responderJSON({ ok: false, mensaje: "Error: " + error.toString() });
+  }
+}
 
-      errBox.style.display = "none";
-      listaBox.style.display = "none";
-      detalleBox.style.display = "none";
-      listaBox.innerHTML = "";
-
-      if (!nombre) {
-        errBox.textContent = "Ingresa un nombre para buscar.";
-        errBox.style.display = "block";
-        return;
-      }
-
-      btn.disabled = true;
-      btn.textContent = "Buscando...";
-
-      try {
-        const url = API_URL + "?accion=admin_buscar&nombre=" + encodeURIComponent(nombre) + "&pass=" + encodeURIComponent(passwordGlobal);
-        const resp = await fetch(url);
-        const data = await resp.json();
-
-        if (!data.ok) {
-          errBox.textContent = data.mensaje || "Error en la búsqueda.";
-          errBox.style.display = "block";
-        } else if (data.resultados.length === 0) {
-          errBox.textContent = "No se encontraron socios con ese nombre.";
-          errBox.style.display = "block";
-        } else {
-          resultadosAdminGlobal = data.resultados;
-          const info = document.createElement("p");
-          info.className = "sub";
-          info.style.marginBottom = "10px";
-          info.textContent = `Se encontraron ${data.resultados.length} coincidencia(s). Toca una para ver el detalle:`;
-          listaBox.appendChild(info);
-
-          data.resultados.forEach((socio, index) => {
-            const div = document.createElement("div");
-            div.className = "admin-item";
-            div.onclick = () => verDetalleAdmin(index);
-            div.innerHTML = `
-              <div class="admin-item-info">
-                <strong>${socio.nombre}</strong>
-                <span>Código: ${socio.cod} · ${socio.numMeses} mes(es)</span>
-              </div>
-              <div class="admin-item-monto">Bs ${socio.totalDeuda}</div>
-            `;
-            listaBox.appendChild(div);
-          });
-          listaBox.style.display = "block";
-        }
-      } catch (e) {
-        errBox.textContent = "Error de conexión. Intenta nuevamente.";
-        errBox.style.display = "block";
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Buscar Socios";
-      }
+function buscarAdmin(nombre, pass) {
+  try {
+    if (!pass || pass.toString().trim() !== PASSWORD_ADMIN) {
+      return responderJSON({ ok: false, mensaje: "Contraseña incorrecta." });
+    }
+    if (!nombre) {
+      return responderJSON({ ok: false, mensaje: "Escribe un nombre para buscar." });
     }
 
-    function verDetalleAdmin(index) {
-      const socio = resultadosAdminGlobal[index];
-      const listaBox = document.getElementById("adminLista");
-      const detalleBox = document.getElementById("adminDetalle");
+    const nombreBuscado = normalizarNombre(nombre);
+    const ss = obtenerPlanilla();
+    const hojaDatos = ss.getSheetByName("Datos");
 
-      listaBox.style.display = "none";
-
-      let mesesHTML = "";
-      if (socio.detalleMeses.length === 0) {
-        mesesHTML = "<li><span>Sin deuda pendiente</span><strong>Bs 0</strong></li>";
-      } else {
-        mesesHTML = socio.detalleMeses
-          .map(item => `<li><span>${item.mes}</span><strong>Bs ${item.monto}</strong></li>`)
-          .join("");
-      }
-
-      detalleBox.innerHTML = `
-        <button class="btn-secundario" onclick="volverAListaAdmin()">← Volver a la lista</button>
-        <div class="nombre">${socio.nombre}</div>
-        <div class="codigo">Código: ${socio.cod}</div>
-
-        <div class="total-box">
-          <div class="total-label">Total a Pagar</div>
-          <div class="total-monto">Bs ${socio.totalDeuda}</div>
-          <div class="meses-info">Meses pendientes: ${socio.numMeses}</div>
-          <button class="btn-copiar" id="btnCopiarTotal" onclick="copiarMonto('${socio.totalDeuda}')">Copiar Total (${socio.totalDeuda})</button>
-        </div>
-
-        <ul class="lista-meses">${mesesHTML}</ul>
-      `;
-      detalleBox.style.display = "block";
+    if (!hojaDatos) {
+      return responderJSON({ ok: false, mensaje: "No se encontró la hoja de Datos." });
     }
 
-    function volverAListaAdmin() {
-      document.getElementById("adminDetalle").style.display = "none";
-      document.getElementById("adminLista").style.display = "block";
+    const datos = hojaDatos.getDataRange().getValues();
+    if (datos.length < 2) {
+      return responderJSON({ ok: true, resultados: [] });
     }
 
-    function copiarMonto(monto) {
-      const btn = document.getElementById("btnCopiarTotal");
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(String(monto)).then(() => {
-          btn.textContent = "¡Copiado: " + monto + "!";
-          setTimeout(() => { btn.textContent = "Copiar Total (" + monto + ")"; }, 2000);
+    const encabezados = datos[0];
+    const indices = obtenerIndicesDatos(encabezados);
+    const resultados = [];
+
+    for (let i = 1; i < datos.length; i++) {
+      const fila = datos[i];
+      const nombreFila = normalizarNombre(fila[indices.idxNombre]);
+
+      if (nombreFila.indexOf(nombreBuscado) !== -1) {
+        const deuda = procesarDeudaFila(fila, encabezados, indices.idxNombre);
+        resultados.push({
+          cod: fila[indices.idxCod],
+          nombre: fila[indices.idxNombre],
+          totalDeuda: deuda.totalDeuda,
+          numMeses: deuda.numMeses,
+          detalleMeses: deuda.detalleMeses
         });
-      } else {
-        const temp = document.createElement("input");
-        temp.value = monto;
-        document.body.appendChild(temp);
-        temp.select();
-        document.execCommand("copy");
-        document.body.removeChild(temp);
-        btn.textContent = "¡Copiado: " + monto + "!";
-        setTimeout(() => { btn.textContent = "Copiar Total (" + monto + ")"; }, 2000);
       }
     }
 
-    async function guardarConfiguracion() {
-      const f1 = document.getElementById("cfgF1").value.trim();
-      const f2 = document.getElementById("cfgF2").value.trim();
-      const f3 = document.getElementById("cfgF3").value.trim();
-      const f4 = document.getElementById("cfgF4").value.trim();
-      const hora = document.getElementById("cfgHora").value.trim();
-      const msgBox = document.getElementById("configMensaje");
-      
-      msgBox.style.display = "none";
-      msgBox.style.color = "#166534";
-      msgBox.textContent = "Guardando...";
-      msgBox.style.display = "block";
+    return responderJSON({ ok: true, resultados: resultados });
+  } catch (error) {
+    return responderJSON({ ok: false, mensaje: "Error: " + error.toString() });
+  }
+}
 
-      const fechasStr = f1 + "|" + f2 + "|" + f3 + "|" + f4;
-      
-      try {
-        const url = API_URL + "?accion=guardar_config&pass=" + encodeURIComponent(passwordGlobal) + "&fechas=" + encodeURIComponent(fechasStr) + "&hora=" + encodeURIComponent(hora);
-        const resp = await fetch(url);
-        const data = await resp.json();
-        
-        if (data.ok) {
-          msgBox.textContent = "✅ " + data.mensaje;
-          setTimeout(() => { msgBox.style.display = "none"; }, 3000);
-        } else {
-          msgBox.style.color = "#991b1b";
-          msgBox.textContent = "❌ " + data.mensaje;
-        }
-      } catch (e) {
-        msgBox.style.color = "#991b1b";
-        msgBox.textContent = "❌ Error de conexión al guardar.";
+function obtenerConfig(pass) {
+  try {
+    if (!pass || pass.toString().trim() !== PASSWORD_ADMIN) {
+      return responderJSON({ ok: false, mensaje: "Contraseña incorrecta." });
+    }
+    const ss = obtenerPlanilla();
+    const hojaConfig = ss.getSheetByName("Config");
+    if (!hojaConfig) {
+      return responderJSON({ ok: false, mensaje: "No se encontró la hoja Config." });
+    }
+
+    const conf = hojaConfig.getRange("B1:B6").getDisplayValues();
+    return responderJSON({
+      ok: true,
+      f1: conf[0][0] || "",
+      f2: conf[1][0] || "",
+      f3: conf[2][0] || "",
+      f4: conf[3][0] || "",
+      hora: conf[5][0] || ""
+    });
+  } catch (error) {
+    return responderJSON({ ok: false, mensaje: "Error: " + error.toString() });
+  }
+}
+
+function guardarConfig(pass, fechas, hora) {
+  try {
+    if (!pass || pass.toString().trim() !== PASSWORD_ADMIN) {
+      return responderJSON({ ok: false, mensaje: "Contraseña incorrecta." });
+    }
+    const ss = obtenerPlanilla();
+    const hojaConfig = ss.getSheetByName("Config");
+    if (!hojaConfig) {
+      return responderJSON({ ok: false, mensaje: "No se encontró la hoja Config." });
+    }
+
+    const listaFechas = fechas ? fechas.split("|") : [];
+    hojaConfig.getRange("B1:B4").clearContent();
+    for (let i = 0; i < listaFechas.length && i < 4; i++) {
+      if (listaFechas[i].trim() !== "") {
+        hojaConfig.getRange("B" + (i + 1)).setValue(listaFechas[i].trim());
       }
     }
-  </script>
-</body>
-</html>
+    hojaConfig.getRange("B6").setValue(hora || "");
+
+    return responderJSON({ ok: true, mensaje: "Configuración guardada correctamente." });
+  } catch (error) {
+    return responderJSON({ ok: false, mensaje: "Error: " + error.toString() });
+  }
+}
+
+function convertirNumero(valor) {
+  if (typeof valor === "number") return isNaN(valor) ? 0 : valor;
+  if (valor == null) return 0;
+  const limpio = String(valor).trim().replace(",", ".");
+  const num = Number(limpio);
+  return isNaN(num) ? 0 : num;
+}
+
+function normalizarTextoEncabezado(texto) {
+  return (texto != null ? String(texto) : "")
+    .trim().toUpperCase().normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
+function normalizarCodigo(texto) {
+  return (texto || "").toString().trim().toUpperCase().replace(/\s+/g, "");
+}
+
+function normalizarNombre(texto) {
+  return (texto || "")
+    .toString().trim().toUpperCase().normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ")
+    .replace(/\s*-\s*\d+$/, "")
+    .replace(/\s+\d+$/, "")
+    .trim();
+}
+
+function responderJSON(objeto) {
+  return ContentService
+    .createTextOutput(JSON.stringify(objeto))
+    .setMimeType(ContentService.MimeType.JSON);
+}
